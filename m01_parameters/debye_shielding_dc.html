@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Debye shielding explainer</title>
+<meta name="claude:search" content="An interactive explainer of DC Debye shielding in a plasma. Two biased electrodes sit in a plasma slab; sliders set density, electron temperature, bias and ion temperature, and the page draws electrons, ions, the electric potential and both species' densities across the electron and ion sheaths. A second figure shows the Debye cloud around a point charge next to the unshielded Coulomb potential, like a textbook plasma-physics figure you can adjust.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,500;8..60,600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm textbook physics; exact, unhurried.
+   IDEA: the two-electrode figure from a plasma physics text, with the knobs live.
+   PICTURE: particles in a slab, potential and densities on one shared x-axis; a point-charge cloud below.
+   COLOUR and TYPE: white / near-black ground, electrons blue, ions vermilion, potential in ink, sheaths a pale yellow wash; Source Serif 4 + IBM Plex Sans.
+   LAYOUT: modest title, big figure with a control rail, then mechanism, maths, point charge, scales, caveats. */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#101216);--ink:light-dark(#15171c,#e8e9ed);--mut:light-dark(#5b606b,#9ca2ad);--rule:light-dark(#e2e4e8,#272b33);--panel:light-dark(#f4f5f7,#171a20);--e:light-dark(#1d5fe0,#62a0ff);--i:light-dark(#d4402a,#ff7f5e);--sh:light-dark(rgba(255,205,0,.22),rgba(255,205,0,.09));--el:light-dark(#3a3e47,#8b919c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+h1,h2{font-family:"Source Serif 4",Georgia,serif;font-weight:600;line-height:1.08;text-wrap:balance;margin:0 0 .4em}
+h1{font-size:clamp(32px,4.4vw,50px)}h2{font-size:clamp(24px,2.6vw,32px)}
+p{margin:0 0 1em;max-width:68ch}.lede{font-size:17px;color:var(--mut)}
+header.band{padding-bottom:12px}
+.main{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:28px;align-items:start}
+@media(max-width:960px){.main{grid-template-columns:minmax(0,1fr)}}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--mut);margin-bottom:8px}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.legend i.sq{border-radius:2px;background:var(--sh);outline:1px solid var(--rule)}
+.strip{position:relative;height:150px}.strip canvas{position:absolute;inset:0;width:100%;height:100%}
+svg{display:block;width:100%;color:var(--ink);font:12px "IBM Plex Sans",sans-serif}
+.ctl{background:var(--panel);border-radius:10px;padding:18px}
+.ctl label{display:flex;justify-content:space-between;gap:8px;font-size:14px;font-weight:500;margin-top:14px}
+.ctl output{font-variant-numeric:tabular-nums;color:var(--mut);font-weight:400;white-space:nowrap}
+input[type=range]{width:100%;height:32px;accent-color:var(--ink);margin:2px 0 0}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+button{font:inherit;font-size:14px;color:var(--ink);background:var(--bg);border:1px solid var(--rule);border-radius:999px;padding:8px 12px;min-height:40px;cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--e);outline-offset:2px}
+.read{margin-top:16px;border-top:1px solid var(--rule);padding-top:12px;display:grid;grid-template-columns:auto auto;gap:4px 12px;font-size:14px}
+.read dd{margin:0;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.read dt{color:var(--mut)}
+.big{font-family:"Source Serif 4",serif;font-size:30px;line-height:1.1;margin-top:4px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:12px 48px}
+.eq{font-family:"Source Serif 4",serif;font-size:19px;background:var(--panel);border-radius:8px;padding:10px 14px;margin:0 0 1em;overflow-x:auto;white-space:nowrap}
+.pc{display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:28px;align-items:start}
+@media(max-width:760px){.pc{grid-template-columns:minmax(0,1fr)}}
+.disc{position:relative;aspect-ratio:1;max-width:420px}.disc canvas{position:absolute;inset:0;width:100%;height:100%}
+.rule{border-top:1px solid var(--rule)}
+table{border-collapse:collapse;width:100%;font-size:15px}th,td{padding:8px 10px;border-bottom:1px solid var(--rule);text-align:left}
+th{font-weight:500;color:var(--mut)}td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.note{font-size:14px;color:var(--mut)}
+ul{padding-left:1.2em;max-width:72ch}li{margin-bottom:.6em}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
+
+<header class="band"><div class="wrap">
+<h1>Debye shielding: a plasma hides a DC potential inside a few Debye lengths</h1>
+<p class="lede">Put two electrodes into a plasma and connect a battery. Electrons and ions rearrange into thin charged layers, called sheaths, that cancel the electrodes' charge. The bulk between them stays field-free. Change the plasma below and watch the layers change.</p>
+</div></header>
+
+<section class="band" style="padding-top:8px"><div class="wrap main">
+<figure style="margin:0">
+ <div class="legend"><span><i style="background:var(--e)"></i>electron</span><span><i style="background:var(--i)"></i>ion</span><span><i class="sq"></i>sheath (net space charge &gt; 5% of n₀e)</span></div>
+ <div class="strip"><canvas id="cv" role="img" aria-label="Electrons crowd against the positive electrode and are expelled from the negative one, leaving ions behind"></canvas></div>
+ <svg id="sv" role="img" aria-label="Electric potential and densities across the plasma slab"></svg>
+ <figcaption class="note">Top: a slice of the plasma, with particles sampled from the computed densities. Middle: electric potential φ(x) in units of kTₑ/e. Bottom: densities on a log scale; the shaded gap between the curves is the net charge. Above 8n₀ the dots saturate and the electrode glow stands in for the extra density. The model is the full nonlinear Poisson–Boltzmann solution, not the small-potential approximation.</figcaption>
+</figure>
+<aside class="ctl">
+ <div class="chips" id="pre"></div>
+ <label for="n">Density n₀ <output id="no"></output></label><input type="range" id="n" min="6" max="26" step="0.1">
+ <label for="te">Electron temperature Tₑ <output id="teo"></output></label><input type="range" id="te" min="-1" max="4" step="0.05">
+ <label for="v">Electrode bias ±V₀ <output id="vo"></output></label><input type="range" id="v" min="0" max="8" step="0.1">
+ <label for="ti">Ion temperature Tᵢ/Tₑ <output id="tio"></output></label><input type="range" id="ti" min="0" max="1" step="0.05">
+ <div class="big" id="ld"></div><div class="note">Debye length λ<sub>De</sub></div>
+ <dl class="read" id="rd"></dl>
+</aside>
+</div></section>
+
+<section class="band rule"><div class="wrap cols">
+<div>
+<h2>Why the layers form</h2>
+<p><b>Electron sheath, + electrode.</b> The positive electrode pulls electrons in. Their density rises as e<sup>eφ/kTₑ</sup> and ions are pushed out. The surplus negative charge sits in a thin layer and cancels the electrode's field.</p>
+<p><b>Ion sheath, − electrode.</b> The negative electrode pushes electrons away, and the ions they leave behind form a positive layer. If the ions are cold and can't move (Tᵢ/Tₑ = 0), that layer holds at most n₀e of charge. It therefore has to be thicker than the electron sheath, and its width grows roughly as √(2eV₀/kTₑ)·λ<sub>D</sub>.</p>
+<p><b>Temperature sets the thickness.</b> Cold electrons would pack into an infinitely thin film and shield perfectly. Real electrons have thermal energy, so at the edge of the cloud, where the potential has fallen to about kT/e, they are no longer held. The cloud spreads out to about one Debye length, and potentials of order kT/e can leak past it.</p>
+</div>
+<div>
+<h2>The maths in four lines</h2>
+<div class="eq">ε₀ φ″ = e (nₑ − nᵢ)</div>
+<div class="eq">nₑ = n₀ exp(eφ / kTₑ)</div>
+<div class="eq">eφ ≪ kTₑ: &nbsp;φ″ = φ / λ<sub>D</sub>² ⇒ φ = φ₀ e<sup>−|x|/λ<sub>D</sub></sup></div>
+<div class="eq">λ<sub>De</sub> = √(ε₀kTₑ / n₀e²) ≈ 7430 √(Tₑ[eV] / n₀[m⁻³]) m</div>
+<p>When ions are also in Boltzmann equilibrium, both species shield: 1/λ<sub>D</sub>² = 1/λ<sub>De</sub>² + 1/λ<sub>Di</sub>². The colder species shields more strongly. The figure solves the nonlinear equation exactly, using the first integral ½φ′² = (n₀kTₑ/ε₀)·G(φ) on each side.</p>
+</div>
+</div></section>
+
+<section class="band rule"><div class="wrap">
+<h2>The same physics around a single charge</h2>
+<p>A test charge q in a plasma collects a cloud of the opposite sign. Outside that cloud the bare Coulomb field is almost completely cancelled. This is the Debye–Hückel potential: φ(r) = q/(4πε₀r)·e<sup>−r/λ<sub>D</sub></sup>.</p>
+<div class="pc">
+ <div><div class="disc"><canvas id="cd" role="img" aria-label="A test charge surrounded by a cloud of opposite-sign particles about one Debye length across"></canvas></div>
+  <div class="chips" style="margin-top:12px"><button id="sp" aria-pressed="true">Positive charge</button><button id="sn" aria-pressed="false">Negative charge</button></div>
+  <label class="note" for="q" style="display:flex;justify-content:space-between;margin-top:10px">Charge strength <output id="qo"></output></label><input type="range" id="q" min="0.5" max="5" step="0.1">
+ </div>
+ <div><svg id="sr" role="img" aria-label="The shielded potential falls off much faster than the Coulomb potential beyond one Debye length"></svg>
+  <p class="note">Solid: shielded potential. Dashed: the same charge in vacuum. The dashed ring in the disc is r = λ<sub>D</sub>. Tᵢ/Tₑ from the controls above changes λ<sub>D</sub> here too. Particle densities are Boltzmann factors of the linear potential, so they are only qualitative near the centre.</p>
+  <p>This picture only works if many particles fit inside a Debye sphere, so that the plasma parameter N<sub>D</sub> = (4π/3)n₀λ<sub>D</sub>³ ≫ 1. The system also has to be much larger than λ<sub>D</sub>. Both conditions hold for every case in the table below.</p>
+ </div>
+</div>
+</div></section>
+
+<section class="band rule"><div class="wrap">
+<h2>How big is a Debye length?</h2>
+<table class="stack"><thead><tr><th>Plasma</th><th>n₀ (m⁻³)</th><th>Tₑ</th><th>λ<sub>De</sub></th><th>N<sub>D</sub></th></tr></thead><tbody id="tb"></tbody></table>
+<p class="note" style="margin-top:8px">Typical order-of-magnitude values.</p>
+</div></section>
+
+<section class="band rule"><div class="wrap">
+<h2>What this model leaves out</h2>
+<ul>
+<li><b>DC means equilibrium.</b> Shielding takes time to set up. Electrons respond on the 1/ω<sub>pe</sub> timescale and ions on the much slower 1/ω<sub>pi</sub>. Fields that oscillate faster than ω<sub>pi</sub> are shielded by electrons alone, and fields faster than ω<sub>pe</sub> aren't shielded at all.</li>
+<li><b>The electrodes here absorb nothing.</b> A real wall collects the particles that hit it. In front of a negative wall, ions stream in and must enter the sheath at the Bohm speed √(kTₑ/M). That requires a presheath with a drop of about kTₑ/2e. A strongly biased sheath then follows the Child–Langmuir law, with thickness of roughly λ<sub>D</sub>(eV₀/kTₑ)<sup>3/4</sup>. The fixed-ion case shown here is the simpler "matrix sheath".</li>
+<li><b>Boltzmann electrons</b> assume the electrons are collisional enough, or slow enough, to stay in thermal equilibrium in the sheath potential.</li>
+</ul>
+</div></section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const S={n:16,te:Math.log10(2),v:4,ti:0,q:2,sg:1};
+const PRE=[['Interstellar gas',6,1],['Ionosphere F layer',12,0.1],['Solar corona',15,100],['Glow discharge',16,2],['Plasma etcher',17,3],['Tokamak core',20,1e4]];
+const L=30,CAP=8,RM=5;
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const sup=s=>String(s).replace(/-/g,'−');
+const sci=(x,d=1)=>{const e=Math.floor(Math.log10(x)),m=x/10**e;return (Math.abs(m-1)<.05?'':m.toFixed(d)+'×')+'10<sup>'+sup(e)+'</sup>'};
+const len=m=>{const u=[[1e3,'km'],[1,'m'],[1e-3,'mm'],[1e-6,'µm'],[1e-9,'nm']];for(const[f,s]of u)if(m>=f){const v=m/f;return (v<10?v.toFixed(2):v<100?v.toFixed(1):v.toFixed(0))+' '+s}return (m*1e9).toFixed(2)+' nm'};
+const temp=t=>t>=1000?(t/1000).toPrecision(3)+' keV':t.toPrecision(t<1?2:3)+' eV';
+const volt=v=>v>=1000?(v/1000).toPrecision(3)+' kV':v<1?(v*1000).toPrecision(3)+' mV':v.toPrecision(3)+' V';
+const freq=f=>{const u=[[1e12,'THz'],[1e9,'GHz'],[1e6,'MHz'],[1e3,'kHz'],[1,'Hz']];for(const[k,s]of u)if(f>=k)return (f/k).toPrecision(3)+' '+s;return f.toPrecision(3)+' Hz'};
+const lam=(n,t)=>7434*Math.sqrt(t/n);
+const kap=()=>S.ti>0?Math.sqrt(1+1/S.ti):1;
+const ne=p=>Math.exp(Math.max(-40,Math.min(40,p)));
+const ni=p=>S.ti>0?Math.exp(Math.max(-40,Math.min(40,-p/S.ti))):1;
+const G=p=>S.ti>0?Math.expm1(p)+S.ti*Math.expm1(-p/S.ti):Math.expm1(p)-p;
+
+// semi-infinite sheath from wall potential pw: x(phi) by quadrature in u = ln|phi|
+function sheath(pw){
+ if(Math.abs(pw)<1e-4)return null;
+ const s=Math.sign(pw),uw=Math.log(Math.abs(pw)),u0=Math.log(1e-6),M=600,du=(uw-u0)/M;
+ const f=u=>{const a=Math.exp(u);return a/Math.sqrt(2*G(s*a))};
+ const xs=[0],ps=[pw];let x=0,fp=f(uw);
+ for(let k=1;k<=M;k++){const u=uw-k*du,fc=f(u);x+=.5*(fp+fc)*du;fp=fc;xs.push(x);ps.push(s*Math.exp(u))}
+ return{xs,ps};
+}
+function at(t,x){
+ if(!t)return 0;const{xs,ps}=t,n=xs.length;
+ if(x>=xs[n-1])return ps[n-1]*Math.exp(-(x-xs[n-1])*kap());
+ let lo=0,hi=n-1;while(hi-lo>1){const m=(lo+hi)>>1;xs[m]<=x?lo=m:hi=m}
+ const f=(x-xs[lo])/(xs[hi]-xs[lo]||1);return ps[lo]+f*(ps[hi]-ps[lo]);
+}
+let prof=[];
+function solve(){
+ const tl=sheath(-S.v),tr=sheath(S.v),N=600;prof=[];
+ for(let k=0;k<=N;k++){const x=L*k/N,p=at(tl,x)+at(tr,L-x);prof.push({x,p,e:ne(p),i:ni(p)})}
+}
+
+// random pools (seeded, stable while sliders move)
+let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+const pool=(N)=>Array.from({length:N},()=>({x:rnd(),y:rnd(),u:rnd(),ph:rnd()*6.283,w:.6+rnd()*.8}));
+const PE=pool(240*CAP),PI=pool(240*CAP),QE=pool(300*CAP),QI=pool(300*CAP);
+
+// Resolve a custom property to a concrete rgb() via a probe element. Reading the property directly
+// returns the unresolved token string "light-dark(...)", which some canvas implementations reject.
+const probe=document.createElement('i');probe.style.display='none';document.documentElement.appendChild(probe);
+const css=n=>{probe.style.color=`var(${n})`;return getComputedStyle(probe).color};
+const PADL=46,PADR=14;
+function fit(c){const r=c.getBoundingClientRect(),d=devicePixelRatio||1;if(c.width!==Math.round(r.width*d)||c.height!==Math.round(r.height*d)){c.width=Math.round(r.width*d);c.height=Math.round(r.height*d)}const g=c.getContext('2d');g.setTransform(d,0,0,d,0,0);return[g,r.width,r.height]}
+
+function strip(t){
+ const c=$('cv'),[g,W,H]=fit(c),x0=PADL,x1=W-PADR,pw=x1-x0,col={e:css('--e'),i:css('--i'),sh:css('--sh'),el:css('--el'),bg:css('--bg')};
+ g.clearRect(0,0,W,H);
+ const den=fx=>prof[Math.round(fx*600)];
+ // sheath wash
+ g.fillStyle=col.sh;for(let k=0;k<600;k++){const q=prof[k];if(Math.abs(q.i-q.e)>.05)g.fillRect(x0+pw*k/600,0,pw/600+.6,H)}
+ // saturation glow
+ for(let k=0;k<600;k++){const q=prof[k];for(const[nv,cc]of[[q.e,col.e],[q.i,col.i]])if(nv>CAP){g.globalAlpha=Math.min(.75,Math.log(nv/CAP)/5);g.fillStyle=cc;g.fillRect(x0+pw*k/600,0,pw/600+.6,H)}}
+ g.globalAlpha=1;
+ const draw=(P,key,r,cc,amp)=>{g.fillStyle=cc;g.beginPath();for(const p of P){const d=den(p.x)[key];if(p.u*CAP>=Math.min(d,CAP))continue;const j=amp*Math.sin(t*p.w*.004+p.ph),k=amp*Math.cos(t*p.w*.0033+p.ph*1.3);const X=x0+p.x*pw+j,Y=6+p.y*(H-12)+k;g.moveTo(X+r,Y);g.arc(X,Y,r,0,6.283)}g.fill()};
+ draw(PI,'i',2.6,col.i,.8);draw(PE,'e',1.7,col.e,2.2);
+ // electrodes
+ g.fillStyle=col.el;g.fillRect(x0-14,0,12,H);g.fillRect(x1+2,0,12,H);
+ g.fillStyle=col.bg;g.font='600 15px IBM Plex Sans,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('−',x0-8,H/2);g.fillText('+',x1+8,H/2);
+}
+
+function plots(){
+ const s=$('sv'),W=s.clientWidth,x0=PADL,x1=W-PADR,pw=x1-x0,narrow=W<520;
+ const H1=200,G1=36,H2=170,TOP=14,H=TOP+H1+G1+H2+34;s.setAttribute('viewBox',`0 0 ${W} ${H}`);s.setAttribute('height',H);
+ const X=x=>x0+pw*x/L,ym=Math.max(1,S.v)*1.12,Y1=p=>TOP+H1/2-(p/ym)*(H1/2);
+ const top2=TOP+H1+G1,Y2=n=>top2+H2*(1-(Math.log10(Math.max(1e-4,Math.min(1e4,n)))+4)/8);
+ let o='';
+ // sheath wash
+ let run=null;const bands=[];prof.forEach((q,k)=>{const on=Math.abs(q.i-q.e)>.05;if(on&&run===null)run=q.x;if((!on||k===prof.length-1)&&run!==null){bands.push([run,q.x]);run=null}});
+ for(const[a,b]of bands){o+=`<rect x="${X(a)}" y="${TOP}" width="${X(b)-X(a)}" height="${H1}" fill="var(--sh)"/><rect x="${X(a)}" y="${top2}" width="${X(b)-X(a)}" height="${H2}" fill="var(--sh)"/>`}
+ // axes frames
+ o+=`<g stroke="var(--rule)" fill="none"><rect x="${x0}" y="${TOP}" width="${pw}" height="${H1}"/><rect x="${x0}" y="${top2}" width="${pw}" height="${H2}"/></g>`;
+ o+=`<line x1="${x0}" x2="${x1}" y1="${Y1(0)}" y2="${Y1(0)}" stroke="currentColor" stroke-opacity=".35" stroke-dasharray="3 4"/>`;
+ o+=`<line x1="${x0}" x2="${x1}" y1="${Y2(1)}" y2="${Y2(1)}" stroke="currentColor" stroke-opacity=".35" stroke-dasharray="3 4"/>`;
+ // y ticks
+ for(const p of [S.v,-S.v,0])if(S.v>0||p===0)o+=`<text x="${x0-6}" y="${Y1(p)+4}" text-anchor="end" fill="var(--mut)">${p>0?'+':p<0?'−':''}${Math.abs(p).toFixed(1).replace('.0','')}</text>`;
+ for(let e=-4;e<=4;e+=narrow?4:2)o+=`<text x="${x0-6}" y="${Y2(10**e)+4}" text-anchor="end" fill="var(--mut)">${e===0?'1':'10'+(e<0?'⁻':'')+'⁰¹²³⁴'[Math.abs(e)]}</text>`;
+ o+=`<text x="${x0+8}" y="${TOP+16}" fill="currentColor" font-weight="600">eφ/kTₑ</text><text x="${x0+8}" y="${top2+16}" fill="currentColor" font-weight="600">n/n₀</text>`;
+ // fills between densities
+ const pts=f=>prof.map(q=>`${X(q.x).toFixed(1)},${f(q).toFixed(1)}`);
+ const hi=q=>Math.min(Y2(q.e),Y2(q.i));
+ o+=`<polygon fill="var(--e)" fill-opacity=".18" points="${pts(hi).join(' ')} ${pts(q=>Y2(q.i)).reverse().join(' ')}"/>`;
+ o+=`<polygon fill="var(--i)" fill-opacity=".18" points="${pts(hi).join(' ')} ${pts(q=>Y2(q.e)).reverse().join(' ')}"/>`;
+ o+=`<polyline fill="none" stroke="var(--i)" stroke-width="2.2" points="${pts(q=>Y2(q.i)).join(' ')}"/>`;
+ o+=`<polyline fill="none" stroke="var(--e)" stroke-width="2.2" points="${pts(q=>Y2(q.e)).join(' ')}"/>`;
+ o+=`<polyline fill="none" stroke="currentColor" stroke-width="2.4" points="${pts(q=>Y1(q.p)).join(' ')}"/>`;
+ // labels
+ if(S.v>0){const ly=TOP+H1-10;o+=`<text x="${x0+6}" y="${ly}" fill="var(--mut)">ion sheath</text><text x="${x1-6}" y="${ly}" text-anchor="end" fill="var(--mut)">electron sheath</text>`}
+ o+=`<text x="${X(L/2)}" y="${Y1(0)-8}" text-anchor="middle" fill="var(--mut)">${narrow?'bulk, φ ≈ 0':'quasi-neutral bulk, no field'}</text>`;
+ if(!narrow){o+=`<text x="${X(L/2)}" y="${Y2(1)-8}" text-anchor="middle" fill="var(--mut)">nₑ = nᵢ = n₀</text>`}
+ // x axis
+ const xb=top2+H2;for(let x=0;x<=L;x+=narrow?10:5)o+=`<line x1="${X(x)}" x2="${X(x)}" y1="${xb}" y2="${xb+5}" stroke="var(--mut)"/><text x="${X(x)}" y="${xb+18}" text-anchor="middle" fill="var(--mut)">${x}</text>`;
+ o+=`<text x="${x1}" y="${xb+32}" text-anchor="end" fill="var(--mut)">x / λ<tspan font-size="9" dy="3">De</tspan><tspan dy="-3"> (1 λ</tspan><tspan font-size="9" dy="3">De</tspan><tspan dy="-3"> = ${len(lam(10**S.n,10**S.te))})</tspan></text>`;
+ s.innerHTML=o;
+}
+
+function disc(t){
+ const c=$('cd'),[g,W]=fit(c),R=W/2,k=kap(),lD=1/k,col={e:css('--e'),i:css('--i'),ink:css('--ink'),mut:css('--mut'),bg:css('--bg')};
+ g.clearRect(0,0,W,W);
+ const sc=R/RM,phi=r=>S.sg*S.q*Math.exp(-k*r)/Math.max(r,.05);
+ const draw=(P,f,rad,cc,amp)=>{g.fillStyle=cc;g.beginPath();for(const p of P){const dx=(p.x*2-1)*RM,dy=(p.y*2-1)*RM,r=Math.hypot(dx,dy);if(r>RM||r<.18)continue;if(p.u*CAP>=Math.min(f(phi(r)),CAP))continue;const X=R+dx*sc+amp*Math.sin(t*p.w*.004+p.ph),Y=R+dy*sc+amp*Math.cos(t*p.w*.0033+p.ph);g.moveTo(X+rad,Y);g.arc(X,Y,rad,0,6.283)}g.fill()};
+ g.save();g.beginPath();g.arc(R,R,R-1,0,6.283);g.clip();
+ draw(QI,ni,2.4,col.i,.7);draw(QE,ne,1.6,col.e,2);g.restore();
+ g.strokeStyle=col.mut;g.setLineDash([4,5]);g.lineWidth=1.2;g.beginPath();g.arc(R,R,lD*sc,0,6.283);g.stroke();g.setLineDash([]);
+ g.strokeStyle=col.mut;g.globalAlpha=.4;g.beginPath();g.arc(R,R,R-1,0,6.283);g.stroke();g.globalAlpha=1;
+ g.fillStyle=col.ink;g.beginPath();g.arc(R,R,11,0,6.283);g.fill();
+ g.fillStyle=col.bg;g.font='600 16px IBM Plex Sans,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(S.sg>0?'+':'−',R,R+1);
+ g.fillStyle=col.mut;g.font='13px IBM Plex Sans,sans-serif';g.fillText('λD',R+lD*sc*.72+10,R-lD*sc*.72-6);
+}
+
+function radial(){
+ const s=$('sr'),W=s.clientWidth,H=280,x0=42,x1=W-12,y0=12,y1=H-36,k=kap(),lD=1/k;
+ s.setAttribute('viewBox',`0 0 ${W} ${H}`);s.setAttribute('height',H);
+ const ymax=S.q*1.6,X=r=>x0+(x1-x0)*r/RM,Y=v=>y1-(y1-y0)*Math.min(v,ymax)/ymax;
+ const path=f=>{let d='';for(let i=1;i<=300;i++){const r=.06+(RM-.06)*i/300;d+=(d?'L':'M')+X(r).toFixed(1)+','+Y(f(r)).toFixed(1)}return d};
+ let o=`<rect x="${x0}" y="${y0}" width="${x1-x0}" height="${y1-y0}" fill="none" stroke="var(--rule)"/>`;
+ o+=`<line x1="${X(lD)}" x2="${X(lD)}" y1="${y0}" y2="${y1}" stroke="var(--mut)" stroke-dasharray="4 5"/><text x="${X(lD)+5}" y="${y0+14}" fill="var(--mut)">r = λ<tspan font-size="9" dy="3">D</tspan></text>`;
+ o+=`<path d="${path(r=>S.q/r)}" fill="none" stroke="currentColor" stroke-opacity=".5" stroke-width="1.8" stroke-dasharray="6 5"/>`;
+ o+=`<path d="${path(r=>S.q*Math.exp(-k*r)/r)}" fill="none" stroke="currentColor" stroke-width="2.4"/>`;
+ const rc=Math.min(RM*.62,Math.max(2.2,lD*2.6));
+ o+=`<text x="${X(rc)}" y="${Y(S.q/rc)-8}" fill="var(--mut)">vacuum: 1/r</text><text x="${X(rc)}" y="${Y(S.q*Math.exp(-k*rc)/rc)-8}" fill="currentColor">shielded: e<tspan font-size="9" dy="-5">−r/λD</tspan><tspan dy="5">/r</tspan></text>`;
+ for(let r=0;r<=RM;r++)o+=`<text x="${X(r)}" y="${y1+16}" text-anchor="middle" fill="var(--mut)">${r}</text>`;
+ o+=`<text x="${x1}" y="${H-4}" text-anchor="end" fill="var(--mut)">r / λ<tspan font-size="9" dy="3">De</tspan></text><text x="${x0-6}" y="${y0+10}" text-anchor="end" fill="var(--mut)">|φ|</text>`;
+ s.innerHTML=o;
+}
+
+function readouts(){
+ const n=10**S.n,T=10**S.te,l=lam(n,T),lt=l/kap(),ND=4.18879*n*lt**3;
+ $('no').innerHTML=sci(n)+' m⁻³';$('teo').textContent=temp(T);
+ $('vo').textContent=S.v.toFixed(1)+' kTₑ/e = '+volt(S.v*T);$('tio').textContent=S.ti?S.ti.toFixed(2):'0 (fixed ions)';
+ $('ld').textContent=len(l);$('qo').textContent=S.q.toFixed(1);
+ $('rd').innerHTML=`<dt>Total λ<sub>D</sub> (with ions)</dt><dd>${len(lt)}</dd><dt>Plasma parameter N<sub>D</sub></dt><dd>${sci(ND)}</dd><dt>Electron plasma freq. f<sub>pe</sub></dt><dd>${freq(8.98*Math.sqrt(n))}</dd><dt>Debye lengths in 10 cm</dt><dd>${sci(0.1/l)}</dd>`;
+ for(const b of $('pre').children)b.setAttribute('aria-pressed',String(Math.abs(+b.dataset.n-S.n)<.01&&Math.abs(+b.dataset.t-S.te)<.01));
+}
+
+let dirty=true;
+function update(){solve();readouts();plots();radial();dirty=true}
+function frame(t){if(dirty||!reduce){strip(reduce?0:t);disc(reduce?0:t);dirty=false}if(!reduce)requestAnimationFrame(frame)}
+
+$('pre').innerHTML=PRE.map(([nm,n,t])=>`<button data-n="${n}" data-t="${Math.log10(t)}">${nm}</button>`).join('');
+$('pre').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.n=+b.dataset.n;S.te=+b.dataset.t;$('n').value=S.n;$('te').value=S.te;update();if(reduce)frame(0)});
+for(const id of ['n','te','v','ti','q'])$(id).addEventListener('input',e=>{S[id]=+e.target.value;update();if(reduce)frame(0)});
+const sgn=v=>{S.sg=v;$('sp').setAttribute('aria-pressed',v>0);$('sn').setAttribute('aria-pressed',v<0);update();if(reduce)frame(0)};
+$('sp').onclick=()=>sgn(1);$('sn').onclick=()=>sgn(-1);
+$('n').value=S.n;$('te').value=S.te;$('v').value=S.v;$('ti').value=S.ti;$('q').value=S.q;
+$('tb').innerHTML=PRE.map(([nm,n,t])=>{const l=lam(10**n,t);return `<tr><td>${nm}</td><td class="n">${sci(10**n)}</td><td class="n">${temp(t)}</td><td class="n">${len(l)}</td><td class="n">${sci(4.18879*10**n*l**3)}</td></tr>`}).join('');
+const ro=new ResizeObserver(()=>{plots();radial();dirty=true;if(reduce)frame(0)});ro.observe($('sv'));ro.observe($('sr'));ro.observe($('cv'));
+update();requestAnimationFrame(frame);
+}
+</script>
+</body></html>
